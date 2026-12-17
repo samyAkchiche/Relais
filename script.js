@@ -16,11 +16,8 @@ const chapters = slides.map((slide) => {
 });
 
 let currentIndex = 0;
-let channel = null;
-
-if ('BroadcastChannel' in window) {
-  channel = new BroadcastChannel('paris8-relais');
-}
+let currentRevision = 0;
+let syncAttempt = 0;
 
 function setConnectionStatus(connected) {
   const status = document.querySelector('.connected');
@@ -29,21 +26,32 @@ function setConnectionStatus(connected) {
   status.innerHTML = `<i></i> ${connected ? 'CONNECTÉ' : 'DÉCONNECTÉ'}`;
 }
 
-async function syncStateToServer(index, attempt = 0) {
+async function syncStateToServer(index, attempt = 0, revision = null) {
+  const stateRevision = revision ?? (Date.now() * 10 + (++syncAttempt));
   try {
     const response = await fetch('/api/state', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ index }),
+      body: JSON.stringify({ index, revision: stateRevision }),
       keepalive: true,
       cache: 'no-store'
     });
+    if (response.status === 409) {
+      const state = await response.json();
+      if (Number.isInteger(state.revision)) currentRevision = state.revision;
+      if (Number.isInteger(state.index)) setSlide(state.index, false);
+      return;
+    }
     if (!response.ok) throw new Error(`State sync failed: ${response.status}`);
+    const state = await response.json();
+    if (Number.isInteger(state.revision)) {
+      currentRevision = state.revision;
+    }
     setConnectionStatus(true);
   } catch (error) {
     setConnectionStatus(false);
     if (attempt < 2) {
-      window.setTimeout(() => syncStateToServer(index, attempt + 1), 600);
+      window.setTimeout(() => syncStateToServer(index, attempt + 1, stateRevision), 600);
     }
   }
 }
@@ -67,10 +75,7 @@ function setSlide(index, broadcast = true) {
   phoneTitle.innerHTML = chapters[currentIndex].title;
   phoneText.textContent = chapters[currentIndex].text;
 
-  if (broadcast) {
-    const message = { type: 'slide', index: currentIndex };
-    channel?.postMessage(message);
-    localStorage.setItem('paris8-relais-slide', String(currentIndex));
+  if (broadcast && isPhone) {
     void syncStateToServer(currentIndex);
   }
 }
@@ -80,8 +85,7 @@ const isPhone = params.get('mode') === 'phone';
 
 if (isPhone) {
   document.body.classList.add('phone-mode');
-  const savedIndex = Number(localStorage.getItem('paris8-relais-slide') || 0);
-  setSlide(savedIndex, false);
+  setSlide(0, false);
 } else {
   setSlide(0, false);
   const qr = document.querySelector('#qrCode');
@@ -89,23 +93,16 @@ if (isPhone) {
   qr.src = isLocalPreview ? '/qr' : '/api/qr';
 }
 
-channel?.addEventListener('message', (event) => {
-  if (event.data?.type === 'slide') setSlide(event.data.index, false);
-});
-
-window.addEventListener('storage', (event) => {
-  if (event.key === 'paris8-relais-slide') {
-    setSlide(Number(event.newValue || 0), false);
-  }
-});
-
 async function pollState() {
   try {
     const response = await fetch('/api/state', { cache: 'no-store' });
     if (!response.ok) throw new Error(`State read failed: ${response.status}`);
     const state = await response.json();
-    if (Number.isInteger(state.index) && state.index !== currentIndex) {
-      setSlide(state.index, false);
+    if (Number.isInteger(state.revision) && state.revision >= currentRevision) {
+      currentRevision = state.revision;
+      if (Number.isInteger(state.index) && state.index !== currentIndex) {
+        setSlide(state.index, false);
+      }
     }
     setConnectionStatus(true);
   } catch {

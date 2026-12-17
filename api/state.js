@@ -1,4 +1,13 @@
-let sharedSlide = 0;
+let sharedState = { index: 0, revision: 0 };
+
+function isValidState(value) {
+  return value &&
+    Number.isInteger(value.index) &&
+    value.index >= 0 &&
+    value.index <= 4 &&
+    Number.isInteger(value.revision) &&
+    value.revision >= 0;
+}
 
 async function readFromRedis() {
   const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -6,25 +15,25 @@ async function readFromRedis() {
   if (!url || !token) return null;
 
   try {
-    const response = await fetch(`${url}/get/paris8-relais-slide`, {
+    const response = await fetch(`${url}/get/paris8-relais-state`, {
       headers: { Authorization: `Bearer ${token}` }
     });
     if (!response.ok) return null;
     const data = await response.json();
-    const index = Number(data.result);
-    return Number.isInteger(index) && index >= 0 && index <= 4 ? index : null;
+    const state = typeof data.result === 'string' ? JSON.parse(data.result) : data.result;
+    return isValidState(state) ? state : null;
   } catch {
     return null;
   }
 }
 
-async function writeToRedis(index) {
+async function writeToRedis(state) {
   const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
   if (!url || !token) return null;
 
   try {
-    const response = await fetch(`${url}/set/paris8-relais-slide/${encodeURIComponent(index)}`, {
+    const response = await fetch(`${url}/set/paris8-relais-state/${encodeURIComponent(JSON.stringify(state))}`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -42,9 +51,9 @@ module.exports = async function handler(request, response) {
   response.setHeader('Cache-Control', 'no-store');
 
   if (request.method === 'GET') {
-    let index = await readFromRedis();
-    if (index === null) index = sharedSlide;
-    return response.status(200).json({ index });
+    let state = await readFromRedis();
+    if (state === null) state = sharedState;
+    return response.status(200).json(state);
   }
 
   if (request.method === 'POST') {
@@ -57,12 +66,27 @@ module.exports = async function handler(request, response) {
         return response.status(400).json({ error: 'Invalid slide index' });
       }
 
-      sharedSlide = body.index;
-      const redisWritten = await writeToRedis(body.index);
+      if (!Number.isInteger(body.revision) || body.revision < 0) {
+        return response.status(400).json({ error: 'Invalid state revision' });
+      }
+
+      const storedState = await readFromRedis();
+      const previousState = storedState || sharedState;
+
+      if (body.revision < previousState.revision) {
+        return response.status(409).json(previousState);
+      }
+
+      const nextState = body.revision === previousState.revision
+        ? previousState
+        : { index: body.index, revision: body.revision };
+
+      sharedState = nextState;
+      const redisWritten = await writeToRedis(nextState);
       if (redisWritten === false) {
         return response.status(502).json({ error: 'Unable to persist slide state' });
       }
-      return response.status(204).end();
+      return response.status(200).json(nextState);
     } catch {
       return response.status(400).json({ error: 'Invalid JSON' });
     }
