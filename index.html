@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#ff3b1f" />
+    <title>Paris 8 — Relais</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=DM+Mono:wght@400;500&family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="experience" id="experience">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark">P8</span>
+          <span class="brand-name">UNIVERSITÉ<br />PARIS 8</span>
+        </div>
+        <button class="sound-button" id="soundButton" type="button" aria-label="Activer le son">
+          <span class="sound-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span id="soundLabel">SON</span>
+        </button>
+      </header>
+
+      <section class="stage" aria-live="polite">
+        <article class="slide is-active" data-theme="orange" data-index="0">
+          <div class="slide-grid">
+            <div class="eyebrow"><span>01</span> RELAIS / 1969—AUJOURD'HUI</div>
+            <h1>UNE UNIVERSITÉ<br />NÉE DU <em>MOUVEMENT.</em></h1>
+            <p class="lede">À l'entrée de Vincennes, puis de Saint-Denis : une histoire faite d'expérimentations, de débats et de transmissions.</p>
+            <div class="year stamp">1969</div>
+          </div>
+          <div class="poster poster-one" aria-hidden="true">
+            <div class="poster-circle"></div>
+            <div class="poster-type">LIBERTÉ<br />DE CRÉER</div>
+          </div>
+        </article>
+
+        <article class="slide" data-theme="yellow" data-index="1">
+          <div class="slide-grid">
+            <div class="eyebrow"><span>02</span> MÉMOIRE / VINCENNES</div>
+            <h1>VINCENNES.<br />L'AVENTURE <em>COMMENCE.</em></h1>
+            <p class="lede">Créée dans la foulée de mai 1968, Paris 8 s'installe d'abord à Vincennes. L'ambition : ouvrir les savoirs, les publics et les disciplines.</p>
+            <blockquote>« Une université ouverte sur son temps. »</blockquote>
+          </div>
+          <div class="poster poster-two" aria-hidden="true">
+            <span>VINCENNES</span><span>68</span><span>EXPERIMENTATION</span>
+          </div>
+        </article>
+
+        <article class="slide" data-theme="blue" data-index="2">
+          <div class="slide-grid">
+            <div class="eyebrow"><span>03</span> TERRITOIRE / SAINT-DENIS</div>
+            <h1>DE L'AUDACE<br />À <em>SAINT-DENIS.</em></h1>
+            <p class="lede">En 1980, l'université prend ses quartiers dans le Parc universitaire Saint-Denis. Paris 8 fait du territoire un laboratoire vivant.</p>
+            <div class="metric"><strong>18</strong><span>ÉTUDES<br />DISCIPLINAIRES</span></div>
+          </div>
+          <div class="poster poster-three" aria-hidden="true">
+            <div class="building">
+              <i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
+            <span>93</span>
+          </div>
+        </article>
+
+        <article class="slide" data-theme="pink" data-index="3">
+          <div class="slide-grid">
+            <div class="eyebrow"><span>04</span> VOIX / PENSÉES</div>
+            <h1>DES IDÉES QUI<br /><em>TRAVERSENT.</em></h1>
+            <p class="lede">Michel Foucault, Gilles Deleuze, Hélène Cixous ou Jacques Rancière ont contribué à faire de Vincennes un lieu de pensée hors cadres.</p>
+            <div class="names">
+              <span>FOUCAULT</span><span>DELEUZE</span><span>CIXOUS</span><span>RANCIÈRE</span>
+            </div>
+          </div>
+          <div class="poster poster-four" aria-hidden="true">
+            <div class="orbit orbit-a"></div>
+            <div class="orbit orbit-b"></div>
+            <div class="poster-word">VOIX</div>
+          </div>
+        </article>
+
+        <article class="slide" data-theme="cream" data-index="4">
+          <div class="slide-grid">
+            <div class="eyebrow"><span>05</span> CULTURE / CRÉATIONS</div>
+            <h1>ICI, DES TALENTS<br />PRENNENT <em>LA PAROLE.</em></h1>
+            <p class="lede">Cinéma, musique, littérature, arts visuels : étudiants et artistes donnent forme à des œuvres qui circulent bien au-delà du campus.</p>
+            <div class="names names-dark">
+              <span>FAÏZA GUÈNE</span><span>SLAVOJ ŽIŽEK</span><span>AUDREY BONNET</span>
+            </div>
+          </div>
+          <div class="poster poster-five" aria-hidden="true">
+            <div class="burst">À VOUS<br />DE CRÉER</div>
+          </div>
+        </article>
+      </section>
+
+      <footer class="footer">
+        <div class="progress" id="progress" aria-label="Progression">
+          <button class="progress-item is-active" type="button" data-go="0" aria-label="Chapitre 1"></button>
+          <button class="progress-item" type="button" data-go="1" aria-label="Chapitre 2"></button>
+          <button class="progress-item" type="button" data-go="2" aria-label="Chapitre 3"></button>
+          <button class="progress-item" type="button" data-go="3" aria-label="Chapitre 4"></button>
+          <button class="progress-item" type="button" data-go="4" aria-label="Chapitre 5"></button>
+        </div>
+        <div class="counter"><span id="currentNumber">01</span><i></i><span>05</span></div>
+        <div class="join" id="joinPrompt">
+          <div class="qr-frame"><img id="qrCode" alt="QR code pour contrôler l'écran depuis votre téléphone" /></div>
+          <div class="join-copy">
+            <strong>PRENEZ<br />LE CONTRÔLE</strong>
+            <span>Scannez pour piloter<br />cet écran</span>
+          </div>
+        </div>
+      </footer>
+    </main>
+
+    <section class="phone-controller" id="phoneController" aria-label="Télécommande">
+      <header class="phone-top">
+        <div class="brand phone-brand"><span class="brand-mark">P8</span><span class="brand-name">RELAIS<br />TÉLÉCOMMANDE</span></div>
+        <span class="connected"><i></i> CONNECTÉ</span>
+      </header>
+      <div class="phone-current">
+        <span id="phoneChapter">CHAPITRE 01</span>
+        <h1 id="phoneTitle">UNE UNIVERSITÉ<br />NÉE DU MOUVEMENT.</h1>
+        <p id="phoneText">À l'entrée de Vincennes, puis de Saint-Denis : une histoire faite d'expérimentations, de débats et de transmissions.</p>
+      </div>
+      <div class="phone-nav">
+        <button id="prevButton" type="button" aria-label="Chapitre précédent">←<span>PRÉCÉDENT</span></button>
+        <div class="phone-count"><strong id="phoneNumber">01</strong><span>/ 05</span></div>
+        <button id="nextButton" type="button" aria-label="Chapitre suivant"><span>SUIVANT</span>→</button>
+      </div>
+    </section>
+
+    <script src="script.js"></script>
+  </body>
+</html>
