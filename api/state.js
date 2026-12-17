@@ -1,16 +1,32 @@
 let sharedState = { index: 0, revision: 0 };
 
-async function readSession(sessionId) {
+async function readSession(sessionId, request) {
   const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (!url || !token || !sessionId) return null;
+  if (!sessionId) return null;
   try {
-    const response = await fetch(`${url}/get/paris8-relais-session-${encodeURIComponent(sessionId)}`, {
-      headers: { Authorization: `Bearer ${token}` }
-    });
-    if (!response.ok) return null;
-    const data = await response.json();
-    return typeof data.result === 'string' ? JSON.parse(data.result) : data.result;
+    if (url && token) {
+      const response = await fetch(`${url}/get/paris8-relais-session-${encodeURIComponent(sessionId)}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        const session = typeof data.result === 'string' ? JSON.parse(data.result) : data.result;
+        if (session && session.id === sessionId) return session;
+      }
+    }
+
+    if (request) {
+      const protocol = request.headers['x-forwarded-proto'] || 'https';
+      const host = request.headers.host;
+      if (host) {
+        const response = await fetch(`${protocol}://${host}/api/session?session=${encodeURIComponent(sessionId)}`, {
+          cache: 'no-store'
+        });
+        if (response.ok) return await response.json();
+      }
+    }
+    return null;
   } catch {
     return null;
   }
@@ -70,7 +86,7 @@ module.exports = async function handler(request, response) {
     const requestUrl = new URL(request.url, `https://${request.headers.host || 'localhost'}`);
     const sessionId = requestUrl.searchParams.get('session');
     if (sessionId) {
-      const session = await readSession(sessionId);
+      const session = await readSession(sessionId, request);
       if (!session || session.id !== sessionId || session.expiresAt <= Date.now()) {
         return response.status(410).json({ error: 'Session expired' });
       }
@@ -97,7 +113,7 @@ module.exports = async function handler(request, response) {
       if (typeof body.sessionId !== 'string') {
         return response.status(401).json({ error: 'Session required' });
       }
-      const session = await readSession(body.sessionId);
+      const session = await readSession(body.sessionId, request);
       if (!session || session.id !== body.sessionId || session.expiresAt <= Date.now()) {
         return response.status(410).json({ error: 'Session expired' });
       }
