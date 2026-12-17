@@ -18,6 +18,9 @@ const chapters = slides.map((slide) => {
 let currentIndex = 0;
 let currentRevision = 0;
 let syncAttempt = 0;
+const params = new URLSearchParams(window.location.search);
+const isPhone = params.get('mode') === 'phone';
+let currentSessionId = params.get('session') || '';
 
 function setConnectionStatus(connected) {
   const status = document.querySelector('.connected');
@@ -32,7 +35,7 @@ async function syncStateToServer(index, attempt = 0, revision = null) {
     const response = await fetch('/api/state', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ index, revision: stateRevision }),
+      body: JSON.stringify({ index, revision: stateRevision, sessionId: currentSessionId }),
       keepalive: true,
       cache: 'no-store'
     });
@@ -80,22 +83,55 @@ function setSlide(index, broadcast = true) {
   }
 }
 
-const params = new URLSearchParams(window.location.search);
-const isPhone = params.get('mode') === 'phone';
-
 if (isPhone) {
   document.body.classList.add('phone-mode');
   setSlide(0, false);
+  void validatePhoneSession();
 } else {
   setSlide(0, false);
-  const qr = document.querySelector('#qrCode');
-  const isLocalPreview = ['localhost', '127.0.0.1', '0.0.0.0'].includes(window.location.hostname);
-  qr.src = isLocalPreview ? '/qr' : '/api/qr';
+  void createScreenSession();
+}
+
+async function createScreenSession(existingSessionId = '') {
+  try {
+    const response = await fetch('/api/session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(existingSessionId ? { sessionId: existingSessionId } : {})
+    });
+    if (!response.ok) throw new Error(`Session creation failed: ${response.status}`);
+    const session = await response.json();
+    currentSessionId = session.id;
+    const qr = document.querySelector('#qrCode');
+    const isLocalPreview = ['localhost', '127.0.0.1', '0.0.0.0'].includes(window.location.hostname);
+    qr.src = `${isLocalPreview ? '/qr' : '/api/qr'}?session=${encodeURIComponent(session.id)}`;
+  } catch {
+    setConnectionStatus(false);
+  }
+}
+
+async function validatePhoneSession() {
+  if (!currentSessionId) {
+    setConnectionStatus(false);
+    phoneTitle.textContent = 'SESSION EXPIREE';
+    phoneText.textContent = 'Scannez à nouveau le QR code affiché sur l’écran.';
+    return;
+  }
+  try {
+    const response = await fetch(`/api/session?session=${encodeURIComponent(currentSessionId)}`, { cache: 'no-store' });
+    if (!response.ok) throw new Error('Invalid session');
+    setConnectionStatus(true);
+  } catch {
+    setConnectionStatus(false);
+    phoneTitle.textContent = 'SESSION EXPIREE';
+    phoneText.textContent = 'Scannez à nouveau le QR code affiché sur l’écran.';
+  }
 }
 
 async function pollState() {
   try {
-    const response = await fetch('/api/state', { cache: 'no-store' });
+    const sessionQuery = currentSessionId ? `?session=${encodeURIComponent(currentSessionId)}&poll=1` : '';
+    const response = await fetch(`/api/state${sessionQuery}`, { cache: 'no-store' });
     if (!response.ok) throw new Error(`State read failed: ${response.status}`);
     const state = await response.json();
     if (Number.isInteger(state.revision) && state.revision >= currentRevision) {
@@ -112,6 +148,12 @@ async function pollState() {
 
 window.setInterval(pollState, 400);
 void pollState();
+
+if (!isPhone) {
+  window.setInterval(() => {
+    if (currentSessionId) void createScreenSession(currentSessionId);
+  }, 5 * 60 * 1000);
+}
 
 progressItems.forEach((item) => {
   item.addEventListener('click', () => setSlide(Number(item.dataset.go)));

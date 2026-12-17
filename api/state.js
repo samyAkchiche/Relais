@@ -1,5 +1,21 @@
 let sharedState = { index: 0, revision: 0 };
 
+async function readSession(sessionId) {
+  const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!url || !token || !sessionId) return null;
+  try {
+    const response = await fetch(`${url}/get/paris8-relais-session-${encodeURIComponent(sessionId)}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    if (!response.ok) return null;
+    const data = await response.json();
+    return typeof data.result === 'string' ? JSON.parse(data.result) : data.result;
+  } catch {
+    return null;
+  }
+}
+
 function isValidState(value) {
   return value &&
     Number.isInteger(value.index) &&
@@ -51,6 +67,14 @@ module.exports = async function handler(request, response) {
   response.setHeader('Cache-Control', 'no-store');
 
   if (request.method === 'GET') {
+    const requestUrl = new URL(request.url, `https://${request.headers.host || 'localhost'}`);
+    const sessionId = requestUrl.searchParams.get('session');
+    if (sessionId) {
+      const session = await readSession(sessionId);
+      if (!session || session.id !== sessionId || session.expiresAt <= Date.now()) {
+        return response.status(410).json({ error: 'Session expired' });
+      }
+    }
     let state = await readFromRedis();
     if (state === null) state = sharedState;
     return response.status(200).json(state);
@@ -68,6 +92,14 @@ module.exports = async function handler(request, response) {
 
       if (!Number.isInteger(body.revision) || body.revision < 0) {
         return response.status(400).json({ error: 'Invalid state revision' });
+      }
+
+      if (typeof body.sessionId !== 'string') {
+        return response.status(401).json({ error: 'Session required' });
+      }
+      const session = await readSession(body.sessionId);
+      if (!session || session.id !== body.sessionId || session.expiresAt <= Date.now()) {
+        return response.status(410).json({ error: 'Session expired' });
       }
 
       const storedState = await readFromRedis();

@@ -8,6 +8,7 @@
   "routes": [
     { "src": "/api/state", "dest": "/api/state.js" },
     { "src": "/api/qr", "dest": "/api/qr.js" },
+    { "src": "/api/session", "dest": "/api/session.js" },
     { "src": "/(.*)", "dest": "/$1" }
   ]
 }

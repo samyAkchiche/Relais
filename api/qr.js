@@ -5,7 +5,9 @@ module.exports = async function handler(request, response) {
     const requestUrl = new URL(request.url, `https://${request.headers.host || 'localhost'}`);
     const protocol = request.headers['x-forwarded-proto'] || 'https';
     const host = request.headers.host || 'localhost';
-    const data = requestUrl.searchParams.get('data') || `${protocol}://${host}/?mode=phone`;
+    const session = requestUrl.searchParams.get('session');
+    const data = requestUrl.searchParams.get('data')
+      || `${protocol}://${host}/?mode=phone${session ? `&session=${encodeURIComponent(session)}` : ''}`;
     const png = await QRCode.toBuffer(data, {
       width: 320,
       margin: 1,
