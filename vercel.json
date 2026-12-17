@@ -1,6 +1,0 @@
-{
-  "rewrites": [
-    { "source": "/api/state", "destination": "/api/index" },
-    { "source": "/qr", "destination": "/api/index" }
-  ]
-}
