@@ -22,6 +22,32 @@ if ('BroadcastChannel' in window) {
   channel = new BroadcastChannel('paris8-relais');
 }
 
+function setConnectionStatus(connected) {
+  const status = document.querySelector('.connected');
+  if (!status) return;
+  status.classList.toggle('is-disconnected', !connected);
+  status.innerHTML = `<i></i> ${connected ? 'CONNECTÉ' : 'DÉCONNECTÉ'}`;
+}
+
+async function syncStateToServer(index, attempt = 0) {
+  try {
+    const response = await fetch('/api/state', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ index }),
+      keepalive: true,
+      cache: 'no-store'
+    });
+    if (!response.ok) throw new Error(`State sync failed: ${response.status}`);
+    setConnectionStatus(true);
+  } catch (error) {
+    setConnectionStatus(false);
+    if (attempt < 2) {
+      window.setTimeout(() => syncStateToServer(index, attempt + 1), 600);
+    }
+  }
+}
+
 function setSlide(index, broadcast = true) {
   currentIndex = Math.max(0, Math.min(index, slides.length - 1));
 
@@ -45,12 +71,7 @@ function setSlide(index, broadcast = true) {
     const message = { type: 'slide', index: currentIndex };
     channel?.postMessage(message);
     localStorage.setItem('paris8-relais-slide', String(currentIndex));
-    fetch('/api/state', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ index: currentIndex }),
-      keepalive: true
-    }).catch(() => {});
+    void syncStateToServer(currentIndex);
   }
 }
 
@@ -78,18 +99,22 @@ window.addEventListener('storage', (event) => {
   }
 });
 
-setInterval(async () => {
+async function pollState() {
   try {
     const response = await fetch('/api/state', { cache: 'no-store' });
-    if (!response.ok) return;
+    if (!response.ok) throw new Error(`State read failed: ${response.status}`);
     const state = await response.json();
     if (Number.isInteger(state.index) && state.index !== currentIndex) {
       setSlide(state.index, false);
     }
+    setConnectionStatus(true);
   } catch {
-    // The local server remains the source of truth when it is available.
+    setConnectionStatus(false);
   }
-}, 400);
+}
+
+window.setInterval(pollState, 400);
+void pollState();
 
 progressItems.forEach((item) => {
   item.addEventListener('click', () => setSlide(Number(item.dataset.go)));

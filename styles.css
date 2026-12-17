@@ -260,6 +260,7 @@ blockquote {
   .phone-brand .brand-mark { width: 48px; height: 48px; }
   .connected { display: flex; align-items: center; gap: 7px; font: 500 9px "DM Mono", monospace; }
   .connected i { width: 8px; height: 8px; border-radius: 50%; background: #2a7e45; }
+  .connected.is-disconnected i { background: #b32b20; }
   .phone-current { padding: 34px 22px 20px; display: flex; flex-direction: column; }
   .phone-current > span { font: 500 11px "DM Mono", monospace; }
   .phone-current h1 { margin: auto 0 22px; font-size: clamp(42px, 12vw, 64px); }

@@ -5,23 +5,37 @@ async function readFromRedis() {
   const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
   if (!url || !token) return null;
 
-  const response = await fetch(`${url}/get/paris8-relais-slide`, {
-    headers: { Authorization: `Bearer ${token}` }
-  });
-  if (!response.ok) return null;
-  const data = await response.json();
-  const index = Number(data.result);
-  return Number.isInteger(index) && index >= 0 && index <= 4 ? index : null;
+  try {
+    const response = await fetch(`${url}/get/paris8-relais-slide`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    if (!response.ok) return null;
+    const data = await response.json();
+    const index = Number(data.result);
+    return Number.isInteger(index) && index >= 0 && index <= 4 ? index : null;
+  } catch {
+    return null;
+  }
 }
 
 async function writeToRedis(index) {
   const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (!url || !token) return;
+  if (!url || !token) return null;
 
-  await fetch(`${url}/set/paris8-relais-slide/${index}`, {
-    headers: { Authorization: `Bearer ${token}` }
-  });
+  try {
+    const response = await fetch(`${url}/set/paris8-relais-slide/${encodeURIComponent(index)}`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    if (!response.ok) return false;
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 module.exports = async function handler(request, response) {
@@ -44,7 +58,10 @@ module.exports = async function handler(request, response) {
       }
 
       sharedSlide = body.index;
-      await writeToRedis(body.index);
+      const redisWritten = await writeToRedis(body.index);
+      if (redisWritten === false) {
+        return response.status(502).json({ error: 'Unable to persist slide state' });
+      }
       return response.status(204).end();
     } catch {
       return response.status(400).json({ error: 'Invalid JSON' });
