@@ -2,6 +2,18 @@
 
 Expérience interactive présentant l'histoire de l'université Paris 8. Un écran affiche les chapitres et un téléphone peut prendre le contrôle grâce à un QR code.
 
+## Stack technique
+
+- HTML5 pour la structure de l'expérience
+- CSS3 pour la mise en page, les animations et le responsive mobile
+- JavaScript vanilla pour la navigation, les interactions et la synchronisation côté navigateur
+- Node.js pour le serveur local
+- API HTTP pour l'échange entre l'écran et le téléphone
+- Vercel Functions pour les routes serveur déployées
+- Redis/Upstash pour partager l'état et les sessions entre les instances Vercel
+- Package `qrcode` pour générer les QR codes
+- GitHub pour l'hébergement du code source
+
 ## Fonctionnalités
 
 - 5 chapitres navigables
